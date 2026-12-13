@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qui Perd Gagne - Paris eFootball & Affrontements</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;900&display=swap');
+        body { font-family: 'Poppins', sans-serif; background-color: #0f172a; color: #f8fafc; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="checkAuthAndSwitch('home')">
+                <div class="bg-emerald-500 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xl shadow-lg">
+                    QP
+                </div>
+                <div>
+                    <span class="text-xl font-black tracking-wider text-white">QUI <span class="text-emerald-400">PERD</span></span>
+                    <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-widest">eFootball Arena 🎮</span>
+                </div>
+            </div>
+            <nav id="main-nav" class="hidden md:flex space-x-6 text-sm font-semibold text-slate-300">
+                <button onclick="switchTab('home')" class="hover:text-emerald-400 transition">Accueil / Matchs</button>
+                <button onclick="switchTab('create')" class="hover:text-emerald-400 transition">Créer un Défi</button>
+                <button onclick="switchTab('leaderboard')" class="hover:text-emerald-400 transition">Classement 🏆</button>
+                <button onclick="switchTab('history')" class="hover:text-emerald-400 transition">Historique 📜</button>
+                <button onclick="switchTab('wallet')" class="hover:text-emerald-400 transition">Portefeuille</button>
+                <button id="nav-admin-btn" onclick="switchTab('admin')" class="hidden hover:text-amber-400 transition text-amber-400 font-bold">Admin 🛡️</button>
+            </nav>
+            <div id="nav-right" class="flex items-center space-x-3">
+                <!-- Rempli dynamiquement par JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full space-y-8">
+
+        <!-- TAB: AUTH (Connexion / Inscription) -->
+        <section id="tab-auth" class="max-w-md mx-auto space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-16 h-16 bg-emerald-500 text-slate-950 rounded-2xl flex items-center justify-center font-black text-2xl mx-auto shadow-lg">
+                        QP
+                    </div>
+                    <h1 id="auth-title" class="text-2xl font-black text-white">Connexion à Qui Perd</h1>
+                    <p class="text-slate-400 text-sm">Le pseudo doit correspondre à votre compte eFootball</p>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-300 mb-1">Votre Pseudo eFootball (In-game / Konami ID)</label>
+                        <input type="text" id="auth-pseudo" placeholder="Ex: ProGamerCI (ou Admin)" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-300 mb-1">Numéro de Téléphone (Côte d'Ivoire)</label>
+                        <input type="tel" id="auth-tel" placeholder="Ex: 0701020304" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-300 mb-1">Mot de passe</label>
+                        <input type="password" id="auth-password" placeholder="••••••••" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <button type="submit" id="auth-btn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black p-4 rounded-2xl shadow-lg transition text-base">
+                        Se connecter
+                    </button>
+                </form>
+
+                <div class="text-center text-sm">
+                    <span id="auth-switch-text" class="text-slate-400">Pas encore de compte ?</span>
+                    <button onclick="toggleAuthMode()" id="auth-switch-btn" class="text-emerald-400 font-bold ml-1 hover:underline">S'inscrire</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: HOME / LISTE DES DUELS -->
+        <section id="tab-home" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-800 rounded-3xl p-8 md:p-10 text-white shadow-xl flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="space-y-3 max-w-xl">
+                    <span class="bg-black/30 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Commission plateforme : 10%</span>
+                    <h1 class="text-3xl md:text-5xl font-black leading-tight">Affronte un joueur, empoche les gains nets !</h1>
+                    <p class="text-emerald-100 text-sm">Code de salon eFootball intégré & chat en direct avec votre adversaire.</p>
+                </div>
+                <button onclick="switchTab('create')" class="bg-white hover:bg-slate-100 text-slate-950 font-extrabold px-8 py-4 rounded-2xl shadow-lg transition flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-plus-circle text-emerald-600"></i>
+                    <span>Créer un Défi eFootball</span>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap gap-3 items-center justify-between">
+                <h2 class="text-xl font-black tracking-tight text-white"><i class="fa-solid fa-gamepad text-emerald-400 mr-2"></i> Matchs et Défis en Attente</h2>
+                <div class="flex space-x-2">
+                    <button onclick="filterMatches('all')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2 rounded-xl border border-slate-700 transition">Tous</button>
+                    <button onclick="filterMatches('Mobile')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2 rounded-xl border border-slate-700 transition">Mobile 📱</button>
+                    <button onclick="filterMatches('Console')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2 rounded-xl border border-slate-700 transition">Console 🎮</button>
+                </div>
+            </div>
+
+            <div id="matches-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Généré par JS -->
+            </div>
+        </section>
+
+        <!-- TAB: CREATE MATCH / DÉFI -->
+        <section id="tab-create" class="hidden space-y-6 max-w-2xl mx-auto">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+                <div class="flex items-center space-x-3 border-b border-slate-800 pb-4">
+                    <div class="w-12 h-12 bg-emerald-500 text-slate-950 rounded-2xl flex items-center justify-center font-bold text-xl">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Créer un Défi eFootball</h2>
+                        <p class="text-slate-400 text-sm">Générez votre code de salon pour le match</p>
+                    </div>
+                </div>
+
+                <form id="create-match-form" onsubmit="handleCreateMatch(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Plateforme</label>
+                            <select id="match-plateforme" class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                                <option value="Mobile">Mobile (iOS / Android) 📱</option>
+                                <option value="PlayStation">PlayStation (PS4 / PS5) 🎮</option>
+                                <option value="Xbox">Xbox 🎮</option>
+                                <option value="PC">PC (Steam) 💻</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Montant de la Mise (FCFA)</label>
+                            <select id="match-mise" onchange="calculatePayout()" class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                                <option value="200">200 FCFA</option>
+                                <option value="500">500 FCFA</option>
+                                <option value="1000">1 000 FCFA</option>
+                                <option value="2000">2 000 FCFA</option>
+                                <option value="5000" selected>5 000 FCFA</option>
+                                <option value="10000">10 000 FCFA</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-300 mb-1">Code de Salon eFootball (ou Konami ID de la salle)</label>
+                        <input type="text" id="match-roomcode" placeholder="Ex: ROOM-84920" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-sm">
+                        <div class="flex justify-between text-slate-400">
+                            <span>Cagnotte brute (2 joueurs) :</span>
+                            <span id="calc-brut" class="font-bold text-white">10 000 FCFA</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400">
+                            <span>Commission plateforme (10%) :</span>
+                            <span id="calc-commission" class="font-bold text-amber-400">- 1 000 FCFA</span>
+                        </div>
+                        <div class="flex justify-between border-t border-slate-800 pt-2 text-base">
+                            <span class="text-white font-bold">Gain net pour le vainqueur :</span>
+                            <span id="calc-net" class="text-emerald-400 font-black">9 000 FCFA</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black p-4 rounded-2xl shadow-lg transition text-base">
+                        Publier le Défi & Mettre en jeu
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB: LEADERBOARD -->
+        <section id="tab-leaderboard" class="hidden space-y-6 max-w-2xl mx-auto">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+                <div class="flex items-center space-x-3 border-b border-slate-800 pb-4">
+                    <div class="w-12 h-12 bg-amber-400 text-slate-950 rounded-2xl flex items-center justify-center font-bold text-xl">
+                        <i class="fa-solid fa-medal"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Classement des Joueurs</h2>
+                        <p class="text-slate-400 text-sm">Le top des eFootballeurs d'Abidjan</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3" id="leaderboard-list"></div>
+            </div>
+        </section>
+
+        <!-- TAB: HISTORY & CHAT / RÉSULTAT -->
+        <section id="tab-history" class="hidden space-y-6 max-w-3xl mx-auto">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+                <div class="flex items-center space-x-3 border-b border-slate-800 pb-4">
+                    <div class="w-12 h-12 bg-emerald-500 text-slate-950 rounded-2xl flex items-center justify-center font-bold text-xl">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Mes Matchs & Salon de Chat</h2>
+                        <p class="text-slate-400 text-sm">Discutez avec votre adversaire et déclarez le résultat</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4" id="history-list">
+                    <p class="text-slate-500 text-sm italic text-center py-6">Aucun match en cours ou passé.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: ADMIN PANEL (Panneau d'administration) -->
+        <section id="tab-admin" class="hidden space-y-6 max-w-4xl mx-auto">
+            <div class="bg-amber-500 text-slate-950 rounded-3xl p-6 md:p-8 shadow-xl flex justify-between items-center">
+                <div>
+                    <span class="bg-slate-950 text-amber-400 text-xs font-black px-3 py-1 rounded-full uppercase">Admin Central</span>
+                    <h2 class="text-2xl md:text-3xl font-black mt-2">Panneau d'Administration Qui Perd</h2>
+                    <p class="text-slate-900 text-sm font-medium">Validez les dépôts Wave et gérez les litiges de matchs.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Validation Dépôts -->
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-xl">
+                    <h3 class="text-lg font-bold text-white flex items-center"><i class="fa-solid fa-wallet text-amber-400 mr-2"></i> Dépôts Wave en attente</h3>
+                    <div id="admin-deposits-list" class="space-y-3">
+                        <p class="text-slate-500 text-xs italic">Aucun dépôt en attente.</p>
+                    </div>
+                </div>
+
+                <!-- Gestion Litiges -->
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-xl">
+                    <h3 class="text-lg font-bold text-white flex items-center"><i class="fa-solid fa-triangle-exclamation text-rose-500 mr-2"></i> Litiges de Matchs</h3>
+                    <div id="admin-litiges-list" class="space-y-3">
+                        <p class="text-slate-500 text-xs italic">Aucun litige en cours.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: WALLET -->
+        <section id="tab-wallet" class="hidden space-y-6 max-w-xl mx-auto">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
+                <div class="flex items-center space-x-3 border-b border-slate-800 pb-4">
+                    <div class="w-12 h-12 bg-emerald-500 text-slate-950 rounded-2xl flex items-center justify-center font-bold text-xl">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Mon Portefeuille</h2>
+                        <p class="text-slate-400 text-sm">Dépôt min: 500F | Retrait min: 1000F</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-center space-y-2">
+                    <span class="text-xs text-slate-400 uppercase tracking-widest font-bold">Solde Disponible</span>
+                    <div id="wallet-balance-display" class="text-4xl font-black text-emerald-400">0 FCFA</div>
+                </div>
+
+                <div class="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+                    <button onclick="setWalletMode('deposit')" id="btn-mode-depot" class="flex-1 py-3 rounded-xl font-bold text-sm bg-emerald-500 text-slate-950 transition">Faire un Dépôt (Min 500F)</button>
+                    <button onclick="setWalletMode('withdraw')" id="btn-mode-retrait" class="flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 transition hover:text-white">Retirer (Min 1000F)</button>
+                </div>
+
+                <div id="form-deposit" class="space-y-4">
+                    <div class="bg-blue-950/40 border border-blue-900/60 p-4 rounded-2xl space-y-2 text-xs">
+                        <span class="text-blue-400 font-bold block"><i class="fa-solid fa-circle-info mr-1"></i> Dépôt Wave (Minimum 500 FCFA)</span>
+                        <p class="text-slate-300">Transférez sur : <strong class="text-emerald-400 bg-slate-900 px-2 py-1 rounded">07 67 19 95 10</strong> puis téléchargez la capture du reçu.</p>
+                    </div>
+
+                    <form onsubmit="handleDepositSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Montant déposé (FCFA)</label>
+                            <input type="number" id="deposit-amount" placeholder="Ex: 5000" min="500" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Capture d'écran du reçu Wave</label>
+                            <input type="file" id="deposit-file" accept="image/*" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-3 text-slate-400 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-500 file:text-slate-950 hover:file:bg-emerald-400">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black p-4 rounded-2xl shadow-lg transition text-base">
+                            Soumettre la preuve de dépôt Wave
+                        </button>
+                    </form>
+                </div>
+
+                <div id="form-withdraw" class="hidden space-y-4">
+                    <div class="bg-amber-950/40 border border-amber-900/60 p-4 rounded-2xl space-y-2 text-xs">
+                        <span class="text-amber-400 font-bold block"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Retrait Mobile Money (Minimum 1 000 FCFA)</span>
+                        <p class="text-slate-300">Les retraits sont traités en moins de 15 minutes.</p>
+                    </div>
+
+                    <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Montant à retirer (FCFA)</label>
+                            <input type="number" id="withdraw-amount" placeholder="Ex: 5000" min="1000" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-300 mb-1">Numéro de réception (Wave / Mobile Money)</label>
+                            <input type="tel" id="withdraw-tel" placeholder="Ex: 0701020304" required class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-white text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black p-4 rounded-2xl shadow-lg transition text-base">
+                            Demander le retrait des gains
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODAL: DÉCLARER RÉSULTAT -->
+        <div id="modal-result" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 text-center space-y-5 shadow-2xl">
+                <div class="w-16 h-16 bg-emerald-500 text-slate-950 rounded-full flex items-center justify-center text-3xl mx-auto font-black shadow">
+                    <i class="fa-solid fa-futbol"></i>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-black text-white">Déclarer le Résultat</h3>
+                    <p class="text-slate-400 text-sm mt-1">Sélectionnez l'issue de votre match</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="submitResult('Victoire')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold p-3 rounded-xl transition text-sm">Victoire 🏆</button>
+                    <button onclick="submitResult('Nul')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold p-3 rounded-xl transition text-sm">Match Nul 🤝</button>
+                    <button onclick="submitResult('Défaite')" class="bg-rose-600 hover:bg-rose-500 text-white font-bold p-3 rounded-xl transition text-sm">Défaite ❌</button>
+                </div>
+
+                <div id="litige-section" class="hidden space-y-3 pt-3 border-t border-slate-800 text-left">
+                    <div class="bg-amber-950/40 border border-amber-900/60 p-3 rounded-xl text-xs text-amber-400 font-semibold">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Capture obligatoire en cas de litige / contestation.
+                    </div>
+                    <label class="block text-xs font-bold text-slate-300">Capture d'écran de fin de match</label>
+                    <input type="file" id="litige-file" accept="image/*" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-400 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-400 file:text-slate-950">
+                </div>
+
+                <button onclick="closeResultModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">
+                    Fermer
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL: REJOINDRE -->
+        <div id="modal-match" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 text-center space-y-5 shadow-2xl">
+                <div class="w-16 h-16 bg-emerald-500 text-slate-950 rounded-full flex items-center justify-center text-3xl mx-auto font-black shadow">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-black text-white">Rejoindre le Salon</h3>
+                    <p id="modal-room-display" class="text-amber-400 font-bold text-base mt-1">Code de salon : ROOM-0000</p>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-2xl text-left space-y-2 border border-slate-800 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-400">Créateur :</span> <span id="m-creator" class="font-bold text-white">ProGamerCI</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Plateforme :</span> <span id="m-plateforme" class="font-bold text-emerald-400">Mobile</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Mise :</span> <span id="m-mise" class="font-bold text-white">5 000 FCFA</span></div>
+                    <div class="flex justify-between border-t border-slate-800 pt-2"><span class="text-slate-400">Gain net :</span> <span id="m-net" class="font-black text-emerald-400">9 000 FCFA</span></div>
+                </div>
+
+                <div class="space-y-3">
+                    <button onclick="confirmJoinMatch()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-xl transition shadow">
+                        Payer la mise & Entrer dans le salon
+                    </button>
+                    <button onclick="closeModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <span class="text-white font-black tracking-widest text-lg">QUI <span class="text-emerald-400">PERD</span> GAGNE</span>
+            <p class="text-slate-500 text-xs">&copy; 2025 eFootball Arena Côte d'Ivoire. Le meilleur emporte tout.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logique -->
+    <script>
+        let currentUser = null;
+        let isRegistering = false;
+        let selectedMatchId = null;
+        let activeMatchForRating = null;
+        const COMMISSION_RATE = 0.10;
+
+        let matches = [
+            { id: 1, creator: "AbidjanPro99", plateforme: "Mobile", mise: 5000, gainNet: 9000, roomCode: "ROOM-5481" },
+            { id: 2, creator: "YopougonKing", plateforme: "PlayStation", mise: 2000, gainNet: 3600, roomCode: "ROOM-9012" }
+        ];
+
+        let history = [];
+        let leaderboard = [
+            { pseudo: "AbidjanPro99", wins: 14, earnings: 125000 },
+            { pseudo: "YopougonKing", wins: 11, earnings: 98000 }
+        ];
+
+        let adminDeposits = [];
+        let adminLitiges = [];
+
+        async function fetchAdminData() {
+            try {
+                const res = await fetch('/api/admin/pending');
+                const data = await res.json();
+                if (data.deposits) {
+                    adminDeposits = data.deposits;
+                }
+            } catch (err) {
+                console.error("Erreur chargement admin", err);
+            }
+        }
+
+        function checkAuthAndSwitch(tabId) {
+            if (!currentUser) {
+                switchTab('auth');
+            } else {
+                switchTab(tabId);
+            }
+        }
+
+        function switchTab(tabId) {
+            if (!currentUser && tabId !== 'auth') {
+                tabId = 'auth';
+            }
+
+            ['auth', 'home', 'create', 'leaderboard', 'history', 'admin', 'wallet'].forEach(t => {
+                const el = document.getElementById('tab-' + t);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById('tab-' + tabId);
+            if (target) target.classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabId === 'home') renderMatches();
+            if (tabId === 'create') calculatePayout();
+            if (tabId === 'leaderboard') renderLeaderboard();
+            if (tabId === 'history') renderHistory();
+            if (tabId === 'admin') renderAdminPanel();
+            if (tabId === 'wallet') updateWalletDisplay();
+        }
+
+        function toggleAuthMode() {
+            isRegistering = !isRegistering;
+            const title = document.getElementById('auth-title');
+            const btn = document.getElementById('auth-btn');
+            const switchText = document.getElementById('auth-switch-text');
+            const switchBtn = document.getElementById('auth-switch-btn');
+
+            if (isRegistering) {
+                title.innerText = "Créer un compte Qui Perd";
+                btn.innerText = "S'inscrire";
+                switchText.innerText = "Déjà un compte ?";
+                switchBtn.innerText = "Se connecter";
+            } else {
+                title.innerText = "Connexion à Qui Perd";
+                btn.innerText = "Se connecter";
+                switchText.innerText = "Pas encore de compte ?";
+                switchBtn.innerText = "S'inscrire";
+            }
+        }
+
+        function handleAuth(event) {
+            event.preventDefault();
+            const pseudo = document.getElementById('auth-pseudo').value.trim();
+            const tel = document.getElementById('auth-tel').value;
+
+            if (!pseudo) {
+                alert('Le pseudo eFootball est obligatoire !');
+                return;
+            }
+
+            currentUser = { pseudo, tel, balance: 0 };
+            alert('Connexion réussie ! Bienvenue ' + pseudo);
+
+            updateNavbar();
+            switchTab('home');
+        }
+
+        function updateNavbar() {
+            const navRight = document.getElementById('nav-right');
+            const nav = document.getElementById('main-nav');
+            const adminBtn = document.getElementById('nav-admin-btn');
+
+            if (currentUser) {
+                nav.classList.remove('hidden');
+                const ADMIN_TEL = '0767199510';
+            if (currentUser.pseudo.toLowerCase() === 'admin' || currentUser.tel === ADMIN_TEL) {
+                    adminBtn.classList.remove('hidden');
+                } else {
+                    adminBtn.classList.add('hidden');
+                }
+
+                navRight.innerHTML = `
+                    <div onclick="switchTab('wallet')" class="bg-slate-800 border border-slate-700 px-4 py-2 rounded-xl flex items-center space-x-2 cursor-pointer hover:border-emerald-500">
+                        <i class="fa-solid fa-wallet text-emerald-400"></i>
+                        <span id="user-balance" class="font-extrabold text-white text-sm">${currentUser.balance.toLocaleString()} FCFA</span>
+                    </div>
+                `;
+            }
+        }
+
+        function updateWalletDisplay() {
+            if (currentUser) {
+                document.getElementById('wallet-balance-display').innerText = currentUser.balance.toLocaleString() + ' FCFA';
+            }
+        }
+
+        function setWalletMode(mode) {
+            const btnDepot = document.getElementById('btn-mode-depot');
+            const btnRetrait = document.getElementById('btn-mode-retrait');
+            const formDepot = document.getElementById('form-deposit');
+            const formRetrait = document.getElementById('form-withdraw');
+
+            if (mode === 'deposit') {
+                btnDepot.className = "flex-1 py-3 rounded-xl font-bold text-sm bg-emerald-500 text-slate-950 transition";
+                btnRetrait.className = "flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 transition hover:text-white";
+                formDepot.classList.remove('hidden');
+                formRetrait.classList.add('hidden');
+            } else {
+                btnRetrait.className = "flex-1 py-3 rounded-xl font-bold text-sm bg-amber-400 text-slate-950 transition";
+                btnDepot.className = "flex-1 py-3 rounded-xl font-bold text-sm text-slate-400 transition hover:text-white";
+                formRetrait.classList.remove('hidden');
+                formDepot.classList.add('hidden');
+            }
+        }
+
+        function calculatePayout() {
+            const mise = parseInt(document.getElementById('match-mise').value);
+            const brut = mise * 2;
+            const commission = brut * COMMISSION_RATE;
+            const net = brut - commission;
+
+            document.getElementById('calc-brut').innerText = brut.toLocaleString() + ' FCFA';
+            document.getElementById('calc-commission').innerText = `- ${commission.toLocaleString()} FCFA`;
+            document.getElementById('calc-net').innerText = net.toLocaleString() + ' FCFA';
+        }
+
+        function handleCreateMatch(event) {
+            event.preventDefault();
+            const plateforme = document.getElementById('match-plateforme').value;
+            const mise = parseInt(document.getElementById('match-mise').value);
+            const roomCode = document.getElementById('match-roomcode').value.trim();
+            const brut = mise * 2;
+            const gainNet = brut - (brut * COMMISSION_RATE);
+
+            if (currentUser.balance < mise) {
+                alert('Solde insuffisant ! Veuillez faire un dépôt par Wave dans votre portefeuille.');
+                switchTab('wallet');
+                return;
+            }
+
+            currentUser.balance -= mise;
+            updateNavbar();
+            updateWalletDisplay();
+
+            const newMatch = {
+                id: matches.length + 1,
+                creator: currentUser.pseudo,
+                plateforme: plateforme,
+                mise: mise,
+                gainNet: gainNet,
+                roomCode: roomCode
+            };
+
+            matches.unshift(newMatch);
+            alert('Défi créé avec succès ! Code de salon : ' + roomCode);
+            switchTab('home');
+        }
+
+        function renderMatches() {
+            const grid = document.getElementById('matches-grid');
+            if (matches.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 italic bg-slate-900 rounded-3xl border border-slate-800">Aucun défi eFootball disponible. Créez le vôtre !</div>`;
+                return;
+            }
+
+            grid.innerHTML = matches.map(m => `
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 hover:border-emerald-500/50 transition shadow-lg flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="bg-slate-800 text-emerald-400 font-bold text-xs px-3 py-1 rounded-full">${m.plateforme}</span>
+                            <span class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-user text-slate-500 mr-1"></i> ${m.creator}</span>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-black text-white">Duel eFootball 1v1</h3>
+                            <p class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-key mr-1"></i> Code salon : ${m.roomCode}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 flex justify-between items-center">
+                        <div>
+                            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Gain Net Vainqueur</span>
+                            <div class="text-xl font-black text-emerald-400">${m.gainNet.toLocaleString()} FCFA</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Mise</span>
+                            <div class="text-sm font-bold text-white">${m.mise.toLocaleString()} F</div>
+                        </div>
+                    </div>
+
+                    <button onclick="openJoinModal(${m.id})" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl transition text-sm shadow">
+                        Relever le Défi
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openJoinModal(id) {
+            selectedMatchId = id;
+            const m = matches.find(item => item.id === id);
+            if (!m) return;
+
+            if (m.creator === currentUser.pseudo) {
+                alert('Vous ne pouvez pas relever votre propre défi !');
+                return;
+            }
+
+            document.getElementById('m-creator').innerText = m.creator;
+            document.getElementById('m-plateforme').innerText = m.plateforme;
+            document.getElementById('m-mise').innerText = m.mise.toLocaleString() + ' FCFA';
+            document.getElementById('m-net').innerText = m.gainNet.toLocaleString() + ' FCFA';
+            document.getElementById('modal-room-display').innerText = "Code de salon : " + m.roomCode;
+            document.getElementById('modal-match').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-match').classList.add('hidden');
+        }
+
+        function confirmJoinMatch() {
+            const m = matches.find(item => item.id === selectedMatchId);
+            if (!m) return;
+
+            if (currentUser.balance < m.mise) {
+                alert('Solde insuffisant ! Rechargez votre portefeuille.');
+                closeModal();
+                switchTab('wallet');
+                return;
+            }
+
+            currentUser.balance -= m.mise;
+            updateNavbar();
+            updateWalletDisplay();
+
+            history.unshift({
+                id: m.id,
+                adversaire: m.creator,
+                plateforme: m.plateforme,
+                mise: m.mise,
+                gainNet: m.gainNet,
+                roomCode: m.roomCode,
+                statut: 'En cours',
+                chat: [{ sender: 'Système', text: `Salon ${m.roomCode} ouvert. Bon match !` }],
+                date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            matches = matches.filter(item => item.id !== selectedMatchId);
+            closeModal();
+            alert('Match rejoint ! Rejoignez le salon avec le code : ' + m.roomCode);
+            switchTab('history');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            if (history.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-sm italic text-center py-6">Aucun match en cours ou passé.</p>`;
+                return;
+            }
+
+            container.innerHTML = history.map(h => `
+                <div class="bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-slate-800 text-slate-300 font-bold text-xs px-2.5 py-0.5 rounded-full">${h.statut}</span>
+                                <span class="text-xs text-amber-400 font-bold">Code salon : ${h.roomCode}</span>
+                            </div>
+                            <h4 class="font-bold text-white text-base mt-1">Adversaire : ${h.adversaire} (${h.plateforme})</h4>
+                        </div>
+                        <div>
+                            ${h.statut === 'En cours' ? `
+                                <button onclick="openResultModal(${h.id})" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shadow transition">
+                                    Déclarer le Résultat 🎮
+                                </button>
+                            ` : `
+                                <span class="font-black text-sm ${h.statut === 'Victoire' ? 'text-emerald-400' : h.statut === 'Match Nul' ? 'text-amber-400' : h.statut === 'Litige' ? 'text-amber-500' : 'text-rose-500'}">${h.statut}</span>
+                            `}
+                        </div>
+                    </div>
+
+                    <!-- Chat Interne -->
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
+                        <div class="text-[10px] text-slate-400 uppercase font-bold">Salon de Discussion Interne</div>
+                        <div class="space-y-1 max-h-32 overflow-y-auto text-xs" id="chat-box-${h.id}">
+                            ${h.chat.map(c => `<div><strong class="text-emerald-400">${c.sender}:</strong> <span class="text-slate-200">${c.text}</span></div>`).join('')}
+                        </div>
+                        <div class="flex space-x-2 pt-2 border-t border-slate-800">
+                            <input type="text" id="chat-input-${h.id}" placeholder="Envoyer un message..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <button onclick="sendChatMessage(${h.id})" class="bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-xl font-bold text-xs">Envoyer</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function sendChatMessage(matchId) {
+            const input = document.getElementById(`chat-input-${matchId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const match = history.find(h => h.id === matchId);
+            if (match) {
+                match.chat.push({ sender: currentUser.pseudo, text: text });
+                input.value = '';
+                renderHistory();
+            }
+        }
+
+        function openResultModal(matchId) {
+            activeMatchForRating = matchId;
+            document.getElementById('litige-section').classList.remove('hidden');
+            document.getElementById('modal-result').classList.remove('hidden');
+        }
+
+        function closeResultModal() {
+            document.getElementById('modal-result').classList.add('hidden');
+        }
+
+        function submitResult(resultat) {
+            const match = history.find(h => h.id === activeMatchForRating);
+            if (!match) return;
+
+            const file = document.getElementById('litige-file').files[0];
+            if (resultat === 'Défaite') {
+                match.statut = 'Défaite';
+                alert('Résultat enregistré : Défaite.');
+            } else if (resultat === 'Nul') {
+                match.statut = 'Match Nul';
+                currentUser.balance += match.mise;
+                updateNavbar();
+                updateWalletDisplay();
+                alert('Match Nul : Mise remboursée.');
+            } else if (resultat === 'Victoire') {
+                if (!file) {
+                    // Si litige ou contestation simulée
+                    match.statut = 'Litige';
+                    adminLitiges.push({ id: match.id, user: currentUser.pseudo, opponent: match.adversaire, file: "capture_score.png" });
+                    alert('Résultat soumis en Litige ! L\'administrateur va vérifier la capture d\'écran.');
+                } else {
+                    match.statut = 'Victoire';
+                    currentUser.balance += match.gainNet;
+                    updateNavbar();
+                    updateWalletDisplay();
+                    alert(`Victoire validée ! +${match.gainNet.toLocaleString()} FCFA`);
+                }
+            }
+
+            closeResultModal();
+            renderHistory();
+        }
+
+        // Admin Panel Rendering
+        function renderAdminPanel() {
+            const depContainer = document.getElementById('admin-deposits-list');
+            if (adminDeposits.length === 0) {
+                depContainer.innerHTML = `<p class="text-slate-500 text-xs italic">Aucun dépôt en attente.</p>`;
+            } else {
+                depContainer.innerHTML = adminDeposits.map(d => `
+                    <div class="bg-slate-950 p-3 rounded-xl flex justify-between items-center text-xs">
+                        <div>
+                            <strong class="text-white">${d.user}</strong> a déposé <span class="text-emerald-400 font-bold">${d.amount}F</span>
+                            <span class="block text-[10px] text-slate-400">Reçu : ${d.file}</span>
+                        </div>
+                        <button onclick="approveDeposit(${d.id})" class="bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg">Valider</button>
+                    </div>
+                `).join('');
+            }
+
+            const litContainer = document.getElementById('admin-litiges-list');
+            if (adminLitiges.length === 0) {
+                litContainer.innerHTML = `<p class="text-slate-500 text-xs italic">Aucun litige en cours.</p>`;
+            } else {
+                litContainer.innerHTML = adminLitiges.map(l => `
+                    <div class="bg-slate-950 p-3 rounded-xl flex justify-between items-center text-xs">
+                        <div>
+                            <strong class="text-white">${l.user}</strong> vs <strong class="text-white">${l.opponent}</strong>
+                            <span class="block text-[10px] text-amber-400">Preuve fournie</span>
+                        </div>
+                        <div class="space-x-1">
+                            <button onclick="resolveLitige(${l.id}, true)" class="bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded-lg">Donner Victoire</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function approveDeposit(id) {
+            const dep = adminDeposits.find(d => d.id === id);
+            if (dep) {
+                adminDeposits = adminDeposits.filter(d => d.id !== id);
+                alert(`Dépôt de ${dep.amount} FCFA validé pour ${dep.user} !`);
+                renderAdminPanel();
+            }
+        }
+
+        function resolveLitige(matchId, giveWin) {
+            adminLitiges = adminLitiges.filter(l => l.id !== matchId);
+            const match = history.find(h => h.id === matchId);
+            if (match) {
+                match.statut = giveWin ? 'Victoire' : 'Défaite';
+                if (giveWin) {
+                    currentUser.balance += match.gainNet;
+                    updateNavbar();
+                    updateWalletDisplay();
+                }
+                alert('Litige résolu avec succès !');
+                renderAdminPanel();
+                renderHistory();
+            }
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-list');
+            container.innerHTML = leaderboard.map((p, idx) => `
+                <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-8 h-8 rounded-xl font-black flex items-center justify-center ${idx === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                            ${idx + 1}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-white text-sm">${p.pseudo}</h4>
+                            <p class="text-xs text-slate-400">${p.wins} victoires</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-emerald-400 font-black text-sm">${p.earnings.toLocaleString()} FCFA</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleDepositSubmit(event) {
+            event.preventDefault();
+            const amount = parseInt(document.getElementById('deposit-amount').value);
+            const file = document.getElementById('deposit-file').files[0];
+
+            if (amount < 500) {
+                alert('Minimum 500 FCFA.');
+                return;
+            }
+
+            adminDeposits.push({ id: Date.now(), user: currentUser.pseudo, amount, file: file ? file.name : "recu.png" });
+            document.getElementById('deposit-amount').value = '';
+            document.getElementById('deposit-file').value = '';
+            alert('Preuve de dépôt envoyée à l\'administration ! Votre solde sera crédité après vérification.');
+            switchTab('home');
+        }
+
+        function handleWithdrawSubmit(event) {
+            event.preventDefault();
+            const amount = parseInt(document.getElementById('withdraw-amount').value);
+            const tel = document.getElementById('withdraw-tel').value;
+
+            if (amount < 1000 || currentUser.balance < amount) {
+                alert('Montant invalide ou solde insuffisant.');
+                return;
+            }
+
+            currentUser.balance -= amount;
+            updateNavbar();
+            updateWalletDisplay();
+            alert(`Retrait de ${amount} FCFA demandé avec succès vers ${tel}.`);
+            switchTab('home');
+        }
+
+        switchTab('auth');
+    </script>
+</body>
+</html>
