@@ -17,8 +17,8 @@ app.post('/api/register', async (req, res) => {
         const { pseudo, tel, password } = req.body;
         
         // Vérifier si l'utilisateur existe déjà
-        const [existing] = await db.query('SELECT * FROM users WHERE tel = ? OR pseudo = ?', [tel, pseudo]);
-        if (existing.length > 0) {
+        const existing = await db.query('SELECT * FROM users WHERE tel = $1 OR pseudo = $2', [tel, pseudo]);
+        if (existing.rows.length > 0) {
             return res.status(400).json({ error: 'Ce pseudo ou numéro de téléphone existe déjà.' });
         }
 
@@ -26,7 +26,7 @@ app.post('/api/register', async (req, res) => {
         const ADMIN_TEL = '0767199510';
         const isAdmin = (pseudo.toLowerCase() === 'admin' || tel === ADMIN_TEL);
         
-        await db.query('INSERT INTO users (pseudo, tel, password, balance, isAdmin) VALUES (?, ?, ?, ?, ?)', 
+        await db.query('INSERT INTO users (pseudo, tel, password, balance, "isAdmin") VALUES ($1, $2, $3, $4, $5)', 
             [pseudo, tel, hashedPassword, 0, isAdmin]);
 
         res.status(201).json({ message: 'Compte créé avec succès !', user: { pseudo, balance: 0, isAdmin } });
@@ -39,10 +39,10 @@ app.post('/api/register', async (req, res) => {
 app.post('/api/login', async (req, res) => {
     try {
         const { tel, password } = req.body;
-        const [users] = await db.query('SELECT * FROM users WHERE tel = ?', [tel]);
-        if (users.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+        const result = await db.query('SELECT * FROM users WHERE tel = $1', [tel]);
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable.' });
 
-        const user = users[0];
+        const user = result.rows[0];
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ error: 'Mot de passe incorrect.' });
 
@@ -56,8 +56,8 @@ app.post('/api/login', async (req, res) => {
 // --- MATCHS ROUTES ---
 app.get('/api/matches', async (req, res) => {
     try {
-        const [matches] = await db.query('SELECT * FROM matches WHERE statut = "En attente"');
-        res.json(matches);
+        const result = await db.query('SELECT * FROM matches WHERE statut = $1', ['En attente']);
+        res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: 'Erreur serveur.' });
     }
@@ -66,25 +66,25 @@ app.get('/api/matches', async (req, res) => {
 app.post('/api/matches', async (req, res) => {
     try {
         const { creator, plateforme, mise, gainNet, roomCode } = req.body;
-        const [users] = await db.query('SELECT * FROM users WHERE pseudo = ?', [creator]);
+        const userRes = await db.query('SELECT * FROM users WHERE pseudo = $1', [creator]);
         
-        if (users.length === 0 || users[0].balance < mise) {
+        if (userRes.rows.length === 0 || userRes.rows[0].balance < mise) {
             return res.status(400).json({ error: 'Solde insuffisant pour créer ce défi.' });
         }
 
-        const user = users[0];
+        const user = userRes.rows[0];
         const newBalance = user.balance - Number(mise);
 
         // Mettre à jour le solde
-        await db.query('UPDATE users SET balance = ? WHERE pseudo = ?', [newBalance, creator]);
+        await db.query('UPDATE users SET balance = $1 WHERE pseudo = $2', [newBalance, creator]);
 
         // Créer le match
-        await db.query('INSERT INTO matches (creator, plateforme, mise, gainNet, roomCode, statut) VALUES (?, ?, ?, ?, ?, "En attente")',
-            [creator, plateforme, mise, gainNet, roomCode]);
+        await db.query('INSERT INTO matches (creator, plateforme, mise, gainNet, roomCode, statut) VALUES ($1, $2, $3, $4, $5, $6)',
+            [creator, plateforme, mise, gainNet, roomCode, 'En attente']);
 
-        const [createdMatch] = await db.query('SELECT * FROM matches WHERE creator = ? ORDER BY id DESC LIMIT 1', [creator]);
+        const createdMatch = await db.query('SELECT * FROM matches WHERE creator = $1 ORDER BY id DESC LIMIT 1', [creator]);
 
-        res.status(201).json({ match: createdMatch[0], newBalance });
+        res.status(201).json({ match: createdMatch.rows[0], newBalance });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Erreur serveur.' });
@@ -94,25 +94,27 @@ app.post('/api/matches', async (req, res) => {
 app.post('/api/matches/join', async (req, res) => {
     try {
         const { matchId, playerPseudo } = req.body;
-        const [matches] = await db.query('SELECT * FROM matches WHERE id = ? AND statut = "En attente"', [matchId]);
-        const [users] = await db.query('SELECT * FROM users WHERE pseudo = ?', [playerPseudo]);
+        const matchRes = await db.query('SELECT * FROM matches WHERE id = $1 AND statut = $2', [matchId, 'En attente']);
+        const userRes = await db.query('SELECT * FROM users WHERE pseudo = $1', [playerPseudo]);
 
-        if (matches.length === 0) return res.status(404).json({ error: 'Match indisponible.' });
-        if (users.length === 0 || users[0].balance < matches[0].mise) return res.status(400).json({ error: 'Solde insuffisant.' });
+        if (matchRes.rows.length === 0) return res.status(404).json({ error: 'Match indisponible.' });
+        if (userRes.rows.length === 0 || userRes.rows[0].balance < matchRes.rows[0].mise) {
+            return res.status(400).json({ error: 'Solde insuffisant.' });
+        }
 
-        const match = matches[0];
-        const user = users[0];
+        const match = matchRes.rows[0];
+        const user = userRes.rows[0];
         const newBalance = user.balance - match.mise;
 
         // Déduire la mise du joueur
-        await db.query('UPDATE users SET balance = ? WHERE pseudo = ?', [newBalance, playerPseudo]);
+        await db.query('UPDATE users SET balance = $1 WHERE pseudo = $2', [newBalance, playerPseudo]);
 
         // Mettre à jour le match
-        await db.query('UPDATE matches SET opponent = ?, statut = "En cours" WHERE id = ?', [playerPseudo, matchId]);
+        await db.query('UPDATE matches SET opponent = $1, statut = $2 WHERE id = $3', [playerPseudo, 'En cours', matchId]);
 
-        const [updatedMatch] = await db.query('SELECT * FROM matches WHERE id = ?', [matchId]);
+        const updatedMatch = await db.query('SELECT * FROM matches WHERE id = $1', [matchId]);
 
-        res.json({ message: 'Match rejoint !', match: updatedMatch[0], newBalance });
+        res.json({ message: 'Match rejoint !', match: updatedMatch.rows[0], newBalance });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Erreur serveur.' });
@@ -123,8 +125,8 @@ app.post('/api/matches/join', async (req, res) => {
 app.post('/api/deposit', async (req, res) => {
     try {
         const { user, amount, file } = req.body;
-        await db.query('INSERT INTO transactions (user, amount, file, status) VALUES (?, ?, ?, "En attente")',
-            [user, amount, file || 'recu.png']);
+        await db.query('INSERT INTO transactions (user_pseudo, amount, file, status) VALUES ($1, $2, $3, $4)',
+            [user, amount, file || 'recu.png', 'En attente']);
         res.status(201).json({ message: 'Preuve de dépôt envoyée à l\'admin.' });
     } catch (err) {
         console.error(err);
@@ -134,8 +136,8 @@ app.post('/api/deposit', async (req, res) => {
 
 app.get('/api/admin/pending', async (req, res) => {
     try {
-        const [deposits] = await db.query('SELECT * FROM transactions WHERE status = "En attente"');
-        res.json({ deposits });
+        const result = await db.query('SELECT id, user_pseudo as "user", amount, file, status FROM transactions WHERE status = $1', ['En attente']);
+        res.json({ deposits: result.rows });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Erreur serveur.' });
@@ -145,19 +147,19 @@ app.get('/api/admin/pending', async (req, res) => {
 app.post('/api/admin/approve-deposit', async (req, res) => {
     try {
         const { txId } = req.body;
-        const [txs] = await db.query('SELECT * FROM transactions WHERE id = ? AND status = "En attente"', [txId]);
-        if (txs.length === 0) return res.status(404).json({ error: 'Transaction introuvable.' });
+        const txRes = await db.query('SELECT * FROM transactions WHERE id = $1 AND status = $2', [txId, 'En attente']);
+        if (txRes.rows.length === 0) return res.status(404).json({ error: 'Transaction introuvable.' });
 
-        const tx = txs[0];
+        const tx = txRes.rows[0];
 
         // Valider la transaction
-        await db.query('UPDATE transactions SET status = "Validé" WHERE id = ?', [txId]);
+        await db.query('UPDATE transactions SET status = $1 WHERE id = $2', ['Validé', txId]);
 
         // Créditer le solde de l'utilisateur
-        const [users] = await db.query('SELECT * FROM users WHERE pseudo = ?', [tx.user]);
-        if (users.length > 0) {
-            const newBalance = users[0].balance + tx.amount;
-            await db.query('UPDATE users SET balance = ? WHERE pseudo = ?', [newBalance, tx.user]);
+        const userRes = await db.query('SELECT * FROM users WHERE pseudo = $1', [tx.user_pseudo]);
+        if (userRes.rows.length > 0) {
+            const newBalance = userRes.rows[0].balance + tx.amount;
+            await db.query('UPDATE users SET balance = $1 WHERE pseudo = $2', [newBalance, tx.user_pseudo]);
         }
 
         res.json({ message: 'Dépôt validé avec succès !' });
@@ -168,5 +170,5 @@ app.post('/api/admin/approve-deposit', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`🚀 Serveur backend 'Qui Perd Gagne' avec MySQL (XAMPP) démarré sur http://localhost:${PORT}`);
+    console.log(`🚀 Serveur backend 'Qui Perd Gagne' avec Supabase (PostgreSQL) démarré sur http://localhost:${PORT}`);
 });
